@@ -212,18 +212,14 @@ class Buildarticles
         $test = preg_match_all($this->imgPattern, $contents, $matches, PREG_SET_ORDER);
 
         $srcdir = dirname($path);
-        $dest_set = false;
 
         foreach ($matches as $match) {
             // Create a destination folder if it does not exist exist?
-            if (empty($dest_set)) {
-                $tmp = str_replace('.md', '', $path);
+            $tmp = str_replace('.md', '', $path);
 
-                $dest = JPATH_ROOT . "/jdmimages/{$manual}/{$match[2]}/{$tmp}";
-                if (!is_dir($dest)) {
-                    mkdir($dest, 0755, true);
-                }
-                $dest_set = true;
+            $dest = JPATH_ROOT . "/jdmimages/{$manual}/{$match[2]}/{$tmp}";
+            if (!is_dir($dest)) {
+                mkdir($dest, 0755, true);
             }
 
             // $match[0] is the whole line to be replaced with a picture tag.
