@@ -2,6 +2,14 @@
     <changelog>
         <element>com_jdocmanual</element>
         <type>component</type>
+        <version>5.0.3</version>
+        <fix>
+            <item>Added css so that pre code is always ltr in translations.</item>
+        </fix>
+    </changelog>
+    <changelog>
+        <element>com_jdocmanual</element>
+        <type>component</type>
         <version>5.0.2</version>
         <fix>
             <item>Bug in article build code missed changed images when article not changed.</item>

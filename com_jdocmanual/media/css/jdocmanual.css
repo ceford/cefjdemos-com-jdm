@@ -460,3 +460,7 @@ details summary, details ul li {
 .jdm-menu-link {
     font-size: 1.25rem ! important;
 }
+
+pre code {
+    direction: ltr;
+}
