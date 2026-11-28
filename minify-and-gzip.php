@@ -1,51 +1,126 @@
 #!/usr/bin/env php
 <?php
 
-// Script provided by ChatGPT - but needs fixes to not process min files.
-
 // Set paths
 $jsDir  = __DIR__ . '/com_jdocmanual/media/js';
 $cssDir = __DIR__ . '/com_jdocmanual/media/css';
 
-function runCommand(string $cmd): void {
+function runCommand(string $cmd): void
+{
     echo "[cmd] $cmd\n";
+
     $exitCode = 0;
     passthru($cmd, $exitCode);
+
     if ($exitCode !== 0) {
-        echo "Error: command failed with code $exitCode\n";
-        exit($exitCode);
+        throw new RuntimeException("Command failed with code $exitCode");
     }
 }
 
-function shouldProcess($dir, string $source, string $target): bool {
-    if (!file_exists($dir . '/'  . $target)) {
+/**
+ * Determine whether a target file needs updating.
+ */
+function shouldProcess(string $source, string $target): bool
+{
+    if (!is_file($source)) {
+        throw new RuntimeException("Source file not found: $source");
+    }
+
+    if (!is_file($target)) {
         return true;
     }
-    return filemtime($source) > filemtime($dir . '/' . $target);
+
+    return filemtime($source) > filemtime($target);
 }
 
-function minifyAndGzip(string $file, string $type, $dir): void {
-    $ext = pathinfo($file, PATHINFO_EXTENSION);
-    $base = pathinfo($file, PATHINFO_FILENAME);
-    $minFile = "$base.min.$ext";
-    $gzFile  = "$minFile.gz";
+/**
+ * Create a gzip-compressed file using PHP.
+ */
+function gzipFile(string $source, string $target): void
+{
+    $contents = file_get_contents($source);
 
-    if (shouldProcess($dir, $file, $minFile)) {
-        echo "Minifying: $file → $minFile\n";
-        if ($type === 'js') {
-            runCommand("uglifyjs $file -o $dir/$minFile");
-        } elseif ($type === 'css') {
-            runCommand("cleancss -o $dir/$minFile $file");
+    if ($contents === false) {
+        throw new RuntimeException("Cannot read: $source");
+    }
+
+    $compressed = gzencode($contents, 9);
+
+    if ($compressed === false) {
+        throw new RuntimeException("Compression failed: $source");
+    }
+
+    // Write to a temporary file before replacing the target.
+    $tempFile = tempnam(dirname($target), 'gzip-');
+
+    if ($tempFile === false) {
+        throw new RuntimeException("Cannot create temporary file in: " . dirname($target));
+    }
+
+    try {
+        if (file_put_contents($tempFile, $compressed) === false) {
+            throw new RuntimeException("Cannot write: $tempFile");
+        }
+
+        if (!rename($tempFile, $target)) {
+            throw new RuntimeException("Cannot replace: $target");
+        }
+    } finally {
+        if (file_exists($tempFile)) {
+            unlink($tempFile);
         }
     }
+}
 
-    if (shouldProcess($dir, $minFile, $gzFile)) {
+/**
+ * Minify and compress a JavaScript or CSS file.
+ */
+function minifyAndGzip(string $file, string $type): void
+{
+    $dir  = dirname($file);
+    $ext  = pathinfo($file, PATHINFO_EXTENSION);
+    $base = pathinfo($file, PATHINFO_FILENAME);
+
+    $minFile = "$dir/$base.min.$ext";
+    $gzFile  = "$minFile.gz";
+
+    $minifiedNow = false;
+
+    if (shouldProcess($file, $minFile)) {
+        echo "Minifying: $file → $minFile\n";
+
+        $sourceArg = escapeshellarg($file);
+        $targetArg = escapeshellarg($minFile);
+
+        if ($type === 'js') {
+            runCommand("uglifyjs $sourceArg -o $targetArg");
+        } elseif ($type === 'css') {
+            runCommand("cleancss -o $targetArg $sourceArg");
+        }
+
+        if (!is_file($minFile)) {
+            throw new RuntimeException("Minified file was not created: $minFile");
+        }
+
+        $minifiedNow = true;
+    }
+
+    // Always regenerate gzip when the minified file has just changed.
+    if ($minifiedNow || shouldProcess($minFile, $gzFile)) {
         echo "Gzipping: $minFile → $gzFile\n";
-        runCommand("gzip -k -9 -f $dir/$minFile");
+        gzipFile($minFile, $gzFile);
     }
 }
 
-function processDirectory(string $dir, string $type): void {
+/**
+ * Process all non-minified files in a directory.
+ */
+function processDirectory(string $dir, string $type): void
+{
+    if (!is_dir($dir)) {
+        throw new RuntimeException("Directory not found: $dir");
+    }
+
     $files = glob("$dir/*.$type");
 
     foreach ($files as $file) {
@@ -53,11 +128,16 @@ function processDirectory(string $dir, string $type): void {
             continue;
         }
 
-        minifyAndGzip($file, $type, $dir);
+        minifyAndGzip($file, $type);
     }
 }
 
-processDirectory($jsDir, 'js');
-processDirectory($cssDir, 'css');
+try {
+    processDirectory($jsDir, 'js');
+    processDirectory($cssDir, 'css');
 
-echo "✔ Done\n";
+    echo "✔ Done\n";
+} catch (Throwable $e) {
+    fwrite(STDERR, "Error: " . $e->getMessage() . "\n");
+    exit(1);
+}

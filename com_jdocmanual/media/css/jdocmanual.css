@@ -464,3 +464,28 @@ details summary, details ul li {
 pre code {
     direction: ltr;
 }
+
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('../fonts/Vazirmatn[wght].woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Farsi pages: font */
+:lang(fa) body,
+:lang(fa) h1, :lang(fa) h2, :lang(fa) h3, :lang(fa) h4 {
+  font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
+
+/* Farsi pages: slightly bigger text and more line spacing */
+:lang(fa) body {
+  font-size: 1.05em;
+  line-height: 1.8;
+}
+
+/* Headings need less line spacing */
+:lang(fa) h1, :lang(fa) h2, :lang(fa) h3, :lang(fa) h4 {
+  line-height: 1.5;
+}

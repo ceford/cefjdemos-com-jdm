@@ -2,6 +2,14 @@
     <changelog>
         <element>com_jdocmanual</element>
         <type>component</type>
+        <version>5.0.4</version>
+        <add>
+            <item>Added site languages for Farsi and Polish.</item>
+        </add>
+    </changelog>
+    <changelog>
+        <element>com_jdocmanual</element>
+        <type>component</type>
         <version>5.0.3</version>
         <fix>
             <item>Added css so that pre code is always ltr in translations.</item>
