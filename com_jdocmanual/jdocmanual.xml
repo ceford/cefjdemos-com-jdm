@@ -106,6 +106,6 @@
 
 	<updateservers>
 		<!-- Note: No spaces or linebreaks allowed between the server tags -->
-		<server type="extension" priority="2" name="Jdocmanual Update Site">https://raw.githubusercontent.com/ceford/cefjdemos-com-jdm/main/jdocmanual.xml</server>
+		<server type="extension" priority="2" name="Jdocmanual Update Site">https://raw.githubusercontent.com/ceford/cefjdemos-com-jdm/5.x/updates.xml</server>
 	</updateservers>
 </extension>
